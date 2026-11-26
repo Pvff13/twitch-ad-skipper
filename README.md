@@ -1,7 +1,8 @@
 # Twitch Ad Skipper
 
-A Chrome extension that blocks ads on Twitch live streams. You can also use it to watch streams in
-**VLC** through [Streamlink](https://streamlink.github.io/), with no ads. In VLC you also get:
+An extension for **Chrome** and **Firefox** that blocks ads on Twitch live streams. You can also use
+it to watch streams in **VLC** through [Streamlink](https://streamlink.github.io/), with no ads. In
+VLC you also get:
 - **Rewind and clips** on live streams.
 - **Next / Surf** through the row of streams you clicked on twitch.tv.
 - **A control bar** docked to the VLC window.
@@ -12,26 +13,44 @@ A Chrome extension that blocks ads on Twitch live streams. You can also use it t
 
 ## Install
 
-### 1. Download
-Click the green **Code** button at the top of this page → **Download ZIP**. Unzip it into a folder
-where it can stay, for example `Documents\twitch-ad-skipper`.
+Everything is on the [latest release](https://github.com/Pvff13/twitch-ad-skipper/releases/latest) page:
+- **`twitch-ad-skipper-X.zip`:** the Chrome version, plus the VLC helper (for both browsers).
+- **`twitch-ad-skipper-X-firefox.xpi`:** the Firefox version.
 
-> Chrome loads the extension from this folder, so don't delete or move it later. If you do move it,
-> repeat steps 2 and 3.
+### Chrome
+1. Download **`twitch-ad-skipper-X.zip`** and unzip it into a folder where it can stay, for example
+   `Documents\twitch-ad-skipper`.
+   Chrome loads the extension from this folder, so don't delete or move it later. If you do move it,
+   repeat these steps and the VLC setup.
+2. Open Chrome and go to `chrome://extensions`.
+3. Turn on **Developer mode** (switch at the top right).
+4. Click **Load unpacked** and choose the unzipped folder: the one with `manifest.json` in it.
+5. **Optional:** pin the extension. Click the puzzle-piece icon in Chrome's toolbar, then the pin next
+   to **Twitch Ad Skipper**.
+6. Reload any Twitch tabs you have open.
 
-### 2. Add it to Chrome
-1. Open Chrome and go to `chrome://extensions`.
-2. Turn on **Developer mode** (switch at the top right).
-3. Click **Load unpacked** and choose the unzipped folder: the one with `manifest.json` in it.
-4. **Optional:** pin the extension. Click the puzzle-piece icon in Chrome's toolbar, then the pin
-   next to **Twitch Ad Skipper**.
-5. Reload any Twitch tabs you have open.
+### Firefox (version 128 or newer)
+Normal Firefox only keeps add-ons that Mozilla has signed, and this one isn't signed yet. Until it
+is, pick one of these:
+- **Firefox Developer Edition or Nightly (stays installed):**
+  1. Go to `about:config`, search for `xpinstall.signatures.required` and set it to `false`.
+  2. Download **`twitch-ad-skipper-X-firefox.xpi`**.
+  3. Go to `about:addons`, click the gear ⚙ → **Install Add-on From File…** and pick the `.xpi`.
+- **Normal Firefox (until you close Firefox):**
+  1. Download the `.xpi`.
+  2. Go to `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick the `.xpi`.
+  3. Repeat this each time you start Firefox.
+
+Then reload any Twitch tabs you have open.
 
 Ad blocking now works. Click the purple icon to turn it on or off and see how many ad breaks were
 blocked. Stop here if you don't want the VLC features.
 
-### 3. Optional: watching in VLC (Windows only)
-**a. Install Python, Streamlink and VLC,** if you don't have them already. The easiest way is
+### Optional: watching in VLC (Windows only)
+**a. Get the helper.** Chrome users already have it: it's in the unzipped folder. Firefox users:
+download **`twitch-ad-skipper-X.zip`** too, and unzip it into a folder where it can stay.
+
+**b. Install Python, Streamlink and VLC,** if you don't have them already. The easiest way is
 PowerShell, with one line each:
 ```powershell
 winget install -e --id Python.Python.3.13
@@ -47,48 +66,63 @@ Or download them from [python.org](https://www.python.org/downloads/),
 [videolan.org](https://www.videolan.org/vlc/). Keep the installers' default options. Python's
 installer includes the `py` launcher, which this extension needs.
 
-**b. Set up the helper.** Double-click **`install-vlc-helper.bat`** in the extension's folder. A black
+**c. Set up the helper.** Double-click **`install-vlc-helper.bat`** in the unzipped folder. A black
 window shows what it did and should end with **Done**. Press a key to close it.
 
-> What this does: Chrome extensions aren't allowed to start programs like Streamlink and VLC. So the
-> setup tells Chrome about a small helper in the `native` folder, which Chrome starts when you click
-> ▶ VLC. It only writes files inside the extension's folder, plus one registry entry for your
-> Windows user (`HKCU\Software\Google\Chrome\NativeMessagingHosts`). Only this extension can start the
-> helper, and the helper doesn't open any network ports.
+> What this does: browser extensions aren't allowed to start programs like Streamlink and VLC. So
+> the setup tells Chrome and Firefox about a small helper in the `native` folder, which the browser
+> starts when you click ▶ VLC. It only writes files inside that folder, plus two registry entries for
+> your Windows user (`HKCU\Software\Google\Chrome\NativeMessagingHosts` and
+> `HKCU\Software\Mozilla\NativeMessagingHosts`). Only this extension can start the helper, and the
+> helper doesn't open any network ports.
 
-**c. Reload.** In `chrome://extensions`, click the reload icon ↻ on **Twitch Ad Skipper**, then
-reload your Twitch tabs.
+**d. Reload.**
+- **Chrome:** in `chrome://extensions`, click the reload icon ↻ on **Twitch Ad Skipper**.
+- **Firefox:** nothing to reload.
 
-### 4. Check it works
+Then reload your Twitch tabs.
+
+### Check it works
 Go to [twitch.tv](https://www.twitch.tv) and hover over any live stream's thumbnail. A **▶ VLC**
 button appears in its corner. Click it, and VLC opens and plays the stream within a few seconds. If
 the stream has a pre-roll ad, the picture stays black while Streamlink skips it.
 
 ## Updating
-The popup tells you when there's a new release, with a **Download ZIP** link to it. To check, it
-reads this repository's latest [release](https://github.com/Pvff13/twitch-ad-skipper/releases) from
-GitHub at most every 6 hours, and sends nothing about you. **Later** hides the notice until the version after that. You can turn the check off in Settings.
+The popup tells you when there's a new release, with a **Download** link to it: the `.zip` in
+Chrome, the `.xpi` in Firefox. To check, it reads this repository's latest
+[release](https://github.com/Pvff13/twitch-ad-skipper/releases) from GitHub at most every 6 hours,
+and sends nothing about you. **Later** hides the notice until the version after that. You can turn
+the check off in Settings.
 
-1. Download the new ZIP from [Releases](https://github.com/Pvff13/twitch-ad-skipper/releases/latest).
+**Chrome:**
+1. Download the new `.zip` from [Releases](https://github.com/Pvff13/twitch-ad-skipper/releases/latest).
 2. Unzip it over your existing folder, replacing the files. Your settings in `native/` are kept.
 3. In `chrome://extensions`, click reload ↻ on the extension.
 
-If you unzipped to a different folder instead, load that folder (step 2), run
-`install-vlc-helper.bat` again, and remove the old copy.
+If you unzipped to a different folder instead, load that folder, run `install-vlc-helper.bat` again,
+and remove the old copy.
+
+**Firefox:**
+1. Install the new `.xpi` the same way as the first time. It replaces the old version, and your
+   settings are kept.
+2. If you use VLC, also unzip the new `.zip` over your helper folder, so the helper is up to date too.
 
 ## Uninstalling
-1. **Remove the helper:** open PowerShell in the extension's folder and run
-   `py native\install.py --uninstall`. This removes its registry entry.
-2. **Remove the extension:** click **Remove** on it in `chrome://extensions`.
+1. **Remove the helper:** open PowerShell in the unzipped folder and run
+   `py native\install.py --uninstall`. This removes its registry entries.
+2. **Remove the extension:**
+   - **Chrome:** click **Remove** on it in `chrome://extensions`.
+   - **Firefox:** click **⋯ → Remove** on it in `about:addons`.
 3. Delete the folder.
 
 ## Troubleshooting
 | What you see | What to do |
 |---|---|
 | No **▶ VLC** buttons on twitch.tv | Reload the Twitch tab. Check **▶ VLC buttons on twitch.tv** is ticked in the popup's Settings. |
-| *"The VLC helper is not set up yet"* | Run `install-vlc-helper.bat` (step 3b), then reload the extension. |
+| *"The VLC helper is not set up yet"* | Run `install-vlc-helper.bat` (VLC step c). Then, in Chrome, reload the extension. |
 | *"Chrome refused the VLC helper for this extension"* | The folder was moved or loaded again. Run `install-vlc-helper.bat` again, then reload the extension. |
-| *"VLC not found"* or *"Streamlink not found"* | Install them (step 3a). If they're somewhere unusual, put their full path in `native/vlc_host.json`, e.g. `"vlc": "D:\\Apps\\VLC\\vlc.exe"`. |
+| Firefox: *"This add-on could not be installed because it appears to be corrupt"* or *"could not be verified"* | It isn't signed yet. Use one of the two Firefox ways above. |
+| *"VLC not found"* or *"Streamlink not found"* | Install them (VLC step b). If they're somewhere unusual, put their full path in `native/vlc_host.json`, e.g. `"vlc": "D:\\Apps\\VLC\\vlc.exe"`. |
 | `install-vlc-helper.bat` says `'py' is not recognized` | Install Python from python.org with the **py launcher** option ticked. |
 | A stream says it's offline | Streamlink couldn't find a live stream. It may have just ended. |
 | Hotkeys do nothing | Another program uses the same `Ctrl+Alt` keys. The helper's log says which ones. |
@@ -152,7 +186,7 @@ Turn it off in the popup: Settings → **Control bar on the VLC window**.
 ### Twitch chat next to VLC
 Pick **Chat: left / right** in the dropdown on VLC's control bar, or **Twitch chat next to VLC** in
 the popup's Settings.
-- **It's Twitch's own pop-out chat,** in a slim Chrome window where you're logged in as usual, so
+- **It's Twitch's own pop-out chat,** in a slim browser window where you're logged in as usual, so
   you can type, see emotes and so on.
 - **It docks to that side of VLC** at the same height, and follows VLC when you move it. It
   minimises with VLC, and stays just behind VLC in the window order so other windows don't bury it.
@@ -184,8 +218,8 @@ Jumps snap to the nearest Twitch video chunk, about every 2 seconds, so the pict
 cleanly. Clips can be a second or two longer than asked for the same reason. Clips are converted
 with the ffmpeg that comes with Streamlink.
 
-**How it works:** Chrome extensions can't start programs themselves. So the setup registers a small
-helper, `native/vlc_host.py`, that Chrome starts when you click ▶ and stops about a minute after
+**How it works:** browser extensions can't start programs themselves. So the setup registers a small
+helper, `native/vlc_host.py`, that the browser starts when you click ▶ and stops about a minute after
 VLC is closed. Only this extension can start it, and it has no network port.
 - **Debug log:** `native/vlc_host.log`.
 - **Its settings:** `native/vlc_host.json`.
@@ -217,3 +251,9 @@ Twitch's player loads its playlists inside a Web Worker. The extension adds code
 - Each time it acts, the F12 console logs a `[Twitch Ad Skipper] ...` line.
 - Twitch changes its player often. If ads come back, the ad markers or the token query probably need updating.
 - Live streams only. VODs are left alone.
+
+## Building a release
+`py build.py` makes `dist/twitch-ad-skipper-X.zip` (Chrome + helper), `dist/twitch-ad-skipper-X-firefox.xpi`
+and `dist/firefox/` (the Firefox version unpacked, for `about:debugging`). Only files tracked by git go in.
+The Firefox version is the same code with a Firefox manifest (background script instead of a service
+worker, and the add-on ID `twitch-ad-skipper@pvff13.github.io`).

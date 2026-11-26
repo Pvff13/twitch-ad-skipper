@@ -10,10 +10,13 @@ let nextId = 1;
 const pending = new Map();         // command id -> callback
 let idleTimer = null;
 
+// Chrome: chrome-extension://<id>/   Firefox: moz-extension://<uuid>/
+const EXT_ORIGIN = chrome.runtime.getURL ? chrome.runtime.getURL('') : `chrome-extension://${chrome.runtime.id}/`;
+
 function explain(err) {
   const e = String(err || '');
-  if (/not found|specified native messaging host|not registered/i.test(e)) {
-    return 'The VLC helper is not set up yet: double-click "install-vlc-helper.bat" in the twitch-adblock folder, then reload Twitch Ad Skipper.';
+  if (/not found|specified native messaging host|not registered|no such native application/i.test(e)) {
+    return 'The VLC helper is not set up yet: double-click "install-vlc-helper.bat" in the Twitch Ad Skipper folder, then reload Twitch Ad Skipper (Chrome) or just click ▶ again (Firefox).';
   }
   if (/forbidden/i.test(e)) {
     return 'Chrome refused the VLC helper for this extension: run "install-vlc-helper.bat" again, then reload Twitch Ad Skipper.';
@@ -43,8 +46,10 @@ function connect() {
       setStatus(msg);
     }
   });
-  port.onDisconnect.addListener(() => {
-    const err = explain(chrome.runtime.lastError && chrome.runtime.lastError.message);
+  port.onDisconnect.addListener((p) => {
+    // Chrome reports why in runtime.lastError, Firefox in port.error
+    const why = (p && p.error && p.error.message) || (chrome.runtime.lastError && chrome.runtime.lastError.message);
+    const err = explain(why);
     port = null;
     for (const cb of pending.values()) cb({ ok: false, error: err });
     pending.clear();
@@ -127,7 +132,7 @@ async function manageChat(st) {
       await chrome.windows.remove(chat.winId).catch(() => {});
     }
   }
-  const win = await chrome.windows.create({ url, type: 'popup', focused: false, width: 340, height: 600 });
+  const win = await createWindow({ url, type: 'popup', focused: false, width: 340, height: 600 });
   await chrome.storage.session.set({ chat: { winId: win.id, tabId: win.tabs && win.tabs[0] && win.tabs[0].id, login } });
 }
 
@@ -135,6 +140,17 @@ chrome.windows.onRemoved.addListener(async (id) => {
   const { chat } = await chrome.storage.session.get({ chat: {} });
   if (id === chat.winId) chrome.storage.session.set({ chat: { closedFor: chat.login } });
 });
+
+// opening a window without taking focus: if this browser refuses "focused", open it normally
+async function createWindow(opts) {
+  try {
+    return await chrome.windows.create(opts);
+  } catch (e) {
+    if (!('focused' in opts)) throw e;
+    const { focused, ...rest } = opts;
+    return chrome.windows.create(rest);
+  }
+}
 
 // ---- the popup in its own window: one at a time, back where you left it
 const PANEL_SIZES = { vertical: { width: 330, height: 780 }, horizontal: { width: 1140, height: 400 } };
@@ -161,15 +177,16 @@ async function openPanel(auto = false) {
   const b = bounds || PANEL_SIZE;
   let win;
   try {
-    win = await chrome.windows.create({ url: 'popup.html?window', type: 'popup', focused: !auto,
+    win = await createWindow({ url: 'popup.html?window', type: 'popup', focused: !auto,
       width: b.width, height: b.height, ...(b.left !== undefined ? { left: b.left, top: b.top } : {}) });
   } catch {   // saved spot is off-screen now (monitor unplugged): open at the default size instead
-    win = await chrome.windows.create({ url: 'popup.html?window', type: 'popup', focused: !auto, ...PANEL_SIZE });
+    win = await createWindow({ url: 'popup.html?window', type: 'popup', focused: !auto, ...PANEL_SIZE });
   }
   await chrome.storage.local.set({ panelId: win.id });
 }
 
-chrome.windows.onBoundsChanged.addListener(async (win) => {
+// Firefox has no onBoundsChanged: there the window itself saves its spot (popup.js)
+if (chrome.windows.onBoundsChanged) chrome.windows.onBoundsChanged.addListener(async (win) => {
   const { panelId, key } = await panelState();
   if (win.id === panelId && win.state === 'normal') {
     chrome.storage.local.set({ [key]: { left: win.left, top: win.top, width: win.width, height: win.height } });
@@ -195,7 +212,7 @@ chrome.windows.onRemoved.addListener(async (id) => {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || sender.id !== chrome.runtime.id) return false;
   const fromTwitch = sender.url && /^https:\/\/([\w-]+\.)?twitch\.tv\//.test(sender.url);
-  const fromPopup = sender.url && sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`);
+  const fromPopup = sender.url && sender.url.startsWith(EXT_ORIGIN);
   if (msg.type === 'vlc-play' && fromTwitch) {
     command('play', { stream: msg.stream, queue: msg.queue, from: msg.from, new_window: !!msg.newWindow }).then(async (r) => {
       reply(r);

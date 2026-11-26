@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""One-time setup: tells Chrome where Twitch Ad Skipper's VLC helper is.
+"""One-time setup: tells Chrome and Firefox where Twitch Ad Skipper's VLC helper is.
 
 Writes, next to this file:
-  vlc_host.bat                     - starts vlc_host.py with this Python
-  com.twitch_ad_skipper.vlc.json   - Chrome's description of the helper (which extension may use it)
-and one registry value for your Windows user only:
+  vlc_host.bat                             - starts vlc_host.py with this Python
+  com.twitch_ad_skipper.vlc.json           - Chrome's description of the helper (which extension may use it)
+  com.twitch_ad_skipper.vlc.firefox.json   - the same for Firefox
+and two registry values for your Windows user only:
   HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.twitch_ad_skipper.vlc
+  HKCU\\Software\\Mozilla\\NativeMessagingHosts\\com.twitch_ad_skipper.vlc
 
-Run again if you move the twitch-adblock folder. `install.py --uninstall` removes the registry value.
+Run again if you move the twitch-adblock folder. `install.py --uninstall` removes the registry values.
 """
 import hashlib
 import json
@@ -19,6 +21,8 @@ NAME = 'com.twitch_ad_skipper.vlc'
 HERE = Path(__file__).resolve().parent
 EXT_DIR = HERE.parent                              # the twitch-adblock folder Chrome loads
 CHROME_KEY = rf'Software\Google\Chrome\NativeMessagingHosts\{NAME}'
+FIREFOX_KEY = rf'Software\Mozilla\NativeMessagingHosts\{NAME}'
+FIREFOX_ID = 'twitch-ad-skipper@pvff13.github.io'  # set in the Firefox version's manifest (build.py)
 
 
 def path_id(folder):
@@ -61,39 +65,46 @@ def install():
     ids = ids_from_chrome(EXT_DIR)
     computed = path_id(EXT_DIR)
     print(f'Extension folder: {EXT_DIR}')
-    print(f'Extension ID from Chrome: {", ".join(sorted(ids)) or "not found (is it loaded in chrome://extensions?)"}')
+    print(f'Extension ID from Chrome: {", ".join(sorted(ids)) or "not found (fine if you use Firefox)"}')
     if computed not in ids:
         print(f'Extension ID from the folder path: {computed}')
     ids.add(computed)
+    print(f'Firefox extension ID: {FIREFOX_ID}')
 
     bat = HERE / 'vlc_host.bat'
     bat.write_text(f'@echo off\r\n"{python_exe()}" -u "%~dp0vlc_host.py" %*\r\n', encoding='ascii')
-    manifest = HERE / f'{NAME}.json'
-    manifest.write_text(json.dumps({
+    about = {
         'name': NAME,
         'description': "Twitch Ad Skipper's VLC helper (plays streams in VLC through Streamlink)",
         'path': str(bat),
         'type': 'stdio',
-        'allowed_origins': [f'chrome-extension://{i}/' for i in sorted(ids)],
-    }, indent=2), encoding='utf-8')
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CHROME_KEY) as k:
-        winreg.SetValueEx(k, '', 0, winreg.REG_SZ, str(manifest))
-    print(f'\nDone. Chrome will start the helper when you click a "▶ VLC" button.')
-    print('Reload Twitch Ad Skipper in chrome://extensions, then reload your twitch.tv tabs.')
+    }
+    manifest = HERE / f'{NAME}.json'
+    manifest.write_text(json.dumps({**about, 'allowed_origins': [f'chrome-extension://{i}/' for i in sorted(ids)]},
+                                   indent=2), encoding='utf-8')
+    ff_manifest = HERE / f'{NAME}.firefox.json'
+    ff_manifest.write_text(json.dumps({**about, 'allowed_extensions': [FIREFOX_ID]}, indent=2), encoding='utf-8')
+    for key, path in ((CHROME_KEY, manifest), (FIREFOX_KEY, ff_manifest)):
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
+            winreg.SetValueEx(k, '', 0, winreg.REG_SZ, str(path))
+    print('\nDone. Chrome and Firefox will start the helper when you click a "▶ VLC" button.')
+    print('Chrome: reload Twitch Ad Skipper in chrome://extensions. Firefox: nothing to reload.')
+    print('Then reload your twitch.tv tabs.')
 
 
 def uninstall():
     import winreg
-    try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, CHROME_KEY)
-        print('Removed the VLC helper from Chrome.')
-    except FileNotFoundError:
-        print('The VLC helper was not installed.')
+    for browser, key in (('Chrome', CHROME_KEY), ('Firefox', FIREFOX_KEY)):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+            print(f'Removed the VLC helper from {browser}.')
+        except FileNotFoundError:
+            print(f'The VLC helper was not set up for {browser}.')
 
 
 if __name__ == '__main__':
     if '--ids' in sys.argv:          # just show what would be allowed, change nothing
-        print(sorted(ids_from_chrome(EXT_DIR)), path_id(EXT_DIR))
+        print(sorted(ids_from_chrome(EXT_DIR)), path_id(EXT_DIR), FIREFOX_ID)
     elif '--uninstall' in sys.argv:
         uninstall()
     else:

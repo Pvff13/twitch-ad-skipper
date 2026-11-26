@@ -2,6 +2,7 @@
 # They contain that PC's paths, settings and watch history: never commit them.
 native/vlc_host.bat
 native/com.twitch_ad_skipper.vlc.json
+native/com.twitch_ad_skipper.vlc.firefox.json
 native/vlc_host.json
 native/vlc_host.log
 native/vlc_host.log.*
@@ -13,3 +14,6 @@ __pycache__/
 # recordings / clips are never stored here, but just in case
 *.ts
 *.mp4
+
+# release packages made by build.py
+dist/

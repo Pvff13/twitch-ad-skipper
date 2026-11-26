@@ -15,6 +15,21 @@ const setLayout = (layout) => chrome.storage.local.set({ panelLayout: layout });
 chrome.storage.local.get({ panelLayout: 'vertical' }, (s) => applyLayout(s.panelLayout));
 $('layout').addEventListener('change', () => setLayout($('layout').value));
 $('layoutBtn').addEventListener('click', () => setLayout($('layout').value === 'horizontal' ? 'vertical' : 'horizontal'));
+// Firefox tells the background nothing when a window moves, so the window notes its own spot
+if (isWindow && chrome.windows && !chrome.windows.onBoundsChanged) {
+  let last = '', quietUntil = 0;
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.panelLayout) quietUntil = Date.now() + 2000; });
+  setInterval(async () => {
+    if (Date.now() < quietUntil) return;            // being reshaped for the other layout
+    try {
+      const [w, s] = await Promise.all([chrome.windows.getCurrent(), chrome.storage.local.get({ panelLayout: 'vertical', panelId: null })]);
+      if (w.id !== s.panelId || w.state !== 'normal') return;
+      const key = s.panelLayout === 'horizontal' ? 'panelBoundsH' : 'panelBounds';
+      const b = { left: w.left, top: w.top, width: w.width, height: w.height };
+      if (key + JSON.stringify(b) !== last) { last = key + JSON.stringify(b); chrome.storage.local.set({ [key]: b }); }
+    } catch { /* closing */ }
+  }, 1000);
+}
 $('popOut').addEventListener('click', () => {
   chrome.runtime.sendMessage({ type: 'open-panel' }, () => window.close());
 });
@@ -234,6 +249,7 @@ const REPO = 'https://github.com/Pvff13/twitch-ad-skipper';
 const LATEST_URL = 'https://api.github.com/repos/Pvff13/twitch-ad-skipper/releases/latest';
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 const current = chrome.runtime.getManifest().version;
+const IS_FIREFOX = location.protocol === 'moz-extension:';
 
 function newer(a, b) {             // is version a newer than b? ("3.10.0" > "3.9.1")
   const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
@@ -269,7 +285,8 @@ async function checkUpdate() {
     const rel = await r.json();
     const latest = String(rel.tag_name || '').replace(/^v/i, '');
     if (!/^\d+(\.\d+)*$/.test(latest)) return;
-    const zip = (rel.assets || []).find((a) => /\.zip$/i.test(a.name || ''));
+    const pkg = IS_FIREFOX ? /\.xpi$/i : /\.zip$/i;     // Firefox installs the .xpi straight from the link
+    const zip = (rel.assets || []).find((a) => pkg.test(a.name || ''));
     const url = (zip && zip.browser_download_url) || rel.html_url || '';
     await chrome.storage.local.set({ updateCheck: { at: Date.now(), latest, url } });
     showUpdate(latest, s.updateDismissed, url);

@@ -298,6 +298,27 @@ class VlcWindow:
             return None
         return [r.left, r.top, r.right - r.left, r.bottom - r.top]
 
+    def frame(self, hwnd):
+        """The part of the window you can see. On Windows 10/11 most windows (VLC, Firefox) have an
+        invisible resize border of a few pixels around it, which rect() includes."""
+        r = self.wt.RECT()
+        try:
+            if ctypes.windll.dwmapi.DwmGetWindowAttribute(self.wt.HWND(hwnd), 9, ctypes.byref(r), ctypes.sizeof(r)) == 0 \
+                    and r.right > r.left:                       # 9 = DWMWA_EXTENDED_FRAME_BOUNDS
+                return [r.left, r.top, r.right - r.left, r.bottom - r.top]
+        except Exception:
+            pass
+        return self.rect(hwnd)
+
+    def place_frame(self, hwnd, want):
+        """The window spot (for SetWindowPos) that puts the window's visible part at want."""
+        r, f = self.rect(hwnd), self.frame(hwnd)
+        if not (r and f):
+            return want
+        dl, dt = f[0] - r[0], f[1] - r[1]
+        dr, db = (r[0] + r[2]) - (f[0] + f[2]), (r[1] + r[3]) - (f[1] + f[3])
+        return [want[0] - dl, want[1] - dt, want[2] + dl + dr, want[3] + dt + db]
+
     def _monitor_rect(self, hwnd):
         class MONITORINFO(ctypes.Structure):
             _fields_ = [('cbSize', self.wt.DWORD), ('rcMonitor', self.wt.RECT), ('rcWork', self.wt.RECT), ('dwFlags', self.wt.DWORD)]
@@ -329,16 +350,26 @@ class VlcWindow:
 
     CHAT_TITLE = 'Twitch chat (VLC)'
 
+    @classmethod
+    def is_chat_title(cls, title, login=None):
+        """Chrome: "Twitch chat (VLC) - <login>"; Firefox puts the site first on pop-up windows:
+        "https://www.twitch.tv - Twitch chat (VLC) - <login> — Mozilla Firefox"."""
+        t = title.lower()
+        if t.startswith(('https://', 'http://')) and ' - ' in t:
+            t = t.split(' - ', 1)[1]
+        prefix = (f'{cls.CHAT_TITLE} - {login}' if login else cls.CHAT_TITLE).lower()
+        # the whole name: chat for "bob" isn't chat for "bobby"
+        return t.startswith(prefix) and (len(t) == len(prefix) or not (t[len(prefix)].isalnum() or t[len(prefix)] == '_'))
+
     def find_chat(self, login=None):
-        """The Chrome window with Twitch's pop-out chat that the extension opened for VLC
+        """The browser window with Twitch's pop-out chat that the extension opened for VLC
         (for that channel, if given)."""
         wt, u = self.wt, self.u32
         found = [None]
         buf = ctypes.create_unicode_buffer(256)
-        prefix = f'{self.CHAT_TITLE} - {login}' if login else self.CHAT_TITLE
 
         def cb(hwnd, _):
-            if u.GetWindowTextW(hwnd, buf, 256) and buf.value.lower().startswith(prefix.lower()) and not u.GetWindow(hwnd, 4):
+            if u.GetWindowTextW(hwnd, buf, 256) and self.is_chat_title(buf.value, login) and not u.GetWindow(hwnd, 4):
                 found[0] = hwnd
                 return False
             return True
@@ -1519,10 +1550,13 @@ class DockBar:
         cur = vw.rect(chat)
         fg = u.GetForegroundWindow()
         # you dragged it wider/narrower: keep that width
-        if self.chat_set and cur and fg == chat and abs(cur[2] - self.chat_set[2]) > 4 and 200 <= cur[2] <= 900:
-            self.cfg.update(chat_width=cur[2])
-            log.info(f'chat: width {cur[2]} remembered')
-        r = vw.rect(vlc)
+        if self.chat_set and cur and fg == chat and abs(cur[2] - self.chat_set[2]) > 4:
+            seen = vw.frame(chat)[2]
+            if 200 <= seen <= 900:
+                self.cfg.update(chat_width=seen)
+                log.info(f'chat: width {seen} remembered')
+        # line up the visible edges (Firefox's chat window and VLC both have invisible borders)
+        r = vw.frame(vlc)
         work = vw.work_rect(vlc) or [r[0] - 10000, r[1], 20000 + r[2], r[3]]
         cw = max(200, min(900, int(self.cfg.get('chat_width') or 340)))
         h = r[3]
@@ -1533,7 +1567,7 @@ class DockBar:
         else:
             right = max(r[0] + r[2], (self.geom[0] + self.geom[2]) if (self.shown and not self.topmost and self.geom) else 0)
             x = min(right, work[0] + work[2] - cw)
-        want = [x, r[1], cw, h]
+        want = vw.place_frame(chat, [x, r[1], cw, h])
         restack = fg in (vlc, self.bar_hwnd_now()) and fg != chat
         if want != cur or restack:
             # just behind VLC in the window order: above everything VLC is above, never over VLC itself
@@ -1573,7 +1607,7 @@ class DockBar:
             return self._hide()
         if u.IsIconic(hwnd) or not u.IsWindowVisible(hwnd):
             return self._hide()
-        r = vw.rect(hwnd)
+        r = vw.frame(hwnd)                    # VLC's visible edges (not its invisible resize border)
         work = vw.work_rect(hwnd) or [r[0], r[1] - 10000, r[2], 20000 + r[3]]
         # as wide as VLC; only wider when the buttons themselves don't fit (the status text just gets cut)
         w = max(r[2], min(self.bar.winfo_reqwidth() + 16, work[2]))
@@ -1636,7 +1670,7 @@ class ChromeChannel:
     def read(self):
         head = self.inp.read(4)
         if len(head) < 4:
-            return None                       # Chrome closed the connection
+            return None                       # The browser closed the connection
         n = struct.unpack('=I', head)[0]
         if n > 4 * 1024 * 1024:
             raise ValueError(f'message too big ({n} bytes)')
@@ -1894,7 +1928,7 @@ def main():
     setup_logging(LOG_PATH, console=False)
     chan = ChromeChannel(sys.stdin.buffer, sys.stdout.buffer)
     sys.stdout = sys.stderr                    # a stray print must never corrupt the channel to Chrome
-    log.info('=' * 20 + f' VLC helper started by Chrome (python {sys.version.split()[0]}) ' + '=' * 20)
+    log.info('=' * 20 + f' VLC helper started by the browser (python {sys.version.split()[0]}) ' + '=' * 20)
     cfg = Config(CONFIG_PATH)
     log.debug(f'vlc: {find_vlc(cfg)} | streamlink: {find_streamlink(cfg)}')
     windows = Windows(cfg)
@@ -1931,7 +1965,7 @@ def main():
     except Exception:
         log.exception('connection to Chrome failed')
     finally:
-        log.info('Chrome closed the connection - stopping Streamlink and exiting (VLC stays open)')
+        log.info('The browser closed the connection - stopping Streamlink and exiting (VLC stays open)')
         windows.shutdown()
 
 
