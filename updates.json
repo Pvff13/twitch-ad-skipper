@@ -1,0 +1,18 @@
+{
+  "addons": {
+    "twitch-ad-skipper@pvff13.github.io": {
+      "updates": [
+        {
+          "version": "3.10.1",
+          "update_link": "https://github.com/Pvff13/twitch-ad-skipper/releases/download/v3.10.1/twitch-ad-skipper-3.10.1-firefox.xpi",
+          "update_hash": "sha256:1d7383b4b6b38f8f6f58150661f41749b2feba22e9fbe2a6d5a38771ed80ab5a",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "140.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
