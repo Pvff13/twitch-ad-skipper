@@ -1,0 +1,15 @@
+# Made on each PC by install-vlc-helper.bat and by the helper itself.
+# They contain that PC's paths, settings and watch history: never commit them.
+native/vlc_host.bat
+native/com.twitch_ad_skipper.vlc.json
+native/vlc_host.json
+native/vlc_host.log
+native/vlc_host.log.*
+
+# Python cache
+__pycache__/
+*.pyc
+
+# recordings / clips are never stored here, but just in case
+*.ts
+*.mp4

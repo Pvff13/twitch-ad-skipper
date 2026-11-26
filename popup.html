@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { margin: 0; width: 290px; font: 13px/1.4 system-ui, sans-serif; background: #18181b; color: #efeff1; }
+    header { background: #9147ff; padding: 10px 14px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    header .title { flex: 1; }
+    header button { background: rgba(0,0,0,.25); padding: 2px 7px; font-size: 14px; line-height: 1.2; }
+    header button:hover { background: rgba(0,0,0,.45); }
+    #layoutBtn { display: none; }
+    body.window { width: auto; }
+    body.window #popOut { display: none; }
+    body.window #layoutBtn { display: inline-block; }
+    main { padding: 4px 14px 12px; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #adadb8; margin: 14px 0 6px; border-top: 1px solid #2f2f35; padding-top: 12px; }
+    section:first-child h2 { border-top: 0; padding-top: 4px; margin-top: 8px; }
+    label.row { display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 8px; }
+    .count { margin: 12px 0 4px; font-size: 12px; color: #adadb8; }
+    .count b { color: #efeff1; font-size: 18px; display: block; }
+    button, select, input[type=number] { background: #2f2f35; color: #efeff1; border: 0; border-radius: 4px; padding: 5px 8px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #3a3a3d; }
+    button:disabled { opacity: .4; cursor: default; }
+    button.primary { background: #9147ff; }
+    button.primary:hover { background: #772ce8; }
+    button.on { background: #9147ff; }
+    label.sub { margin-top: 8px; font-size: 12px; }
+    .hint { margin: 2px 0 0; font-size: 11px; color: #adadb8; }
+    input[type=checkbox] { width: 16px; height: 16px; accent-color: #9147ff; flex: none; }
+    input[type=number] { width: 56px; cursor: text; flex: none; }
+    input[type=text] { width: 96px; background: #2f2f35; color: #efeff1; border: 0; border-radius: 4px; padding: 4px 6px; flex: none; }
+    #now { background: #0e0e10; border-radius: 6px; padding: 8px 10px; }
+    #nowName { font-weight: 600; }
+    #nowTitle { color: #adadb8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #nowMsg { color: #ffb300; font-size: 12px; }
+    #nowMsg:empty { display: none; }
+    .err { color: #ff6b6b !important; }
+    .controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #666; margin-right: 6px; }
+    #winBtns[hidden] { display: none; }
+    #winBtns button { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dot.playing { background: #eb0400; } .dot.starting { background: #ffb300; } .dot.error { background: #f44; }
+    #behind { text-transform: none; letter-spacing: 0; font-weight: normal; }
+    summary { cursor: pointer; font-size: 12px; color: #adadb8; }
+
+    /* horizontal: the four sections side by side, each scrolls on its own */
+    body.window.horizontal main { display: grid; grid-template-columns: minmax(170px, .75fr) minmax(220px, 1fr) minmax(250px, 1.1fr) minmax(260px, 1.15fr);
+      gap: 0; height: calc(100vh - 44px); box-sizing: border-box; padding: 4px 0 8px; }
+    body.window.horizontal section { overflow-y: auto; padding: 0 14px; min-width: 0; }
+    body.window.horizontal section + section { border-left: 1px solid #2f2f35; }
+    body.window.horizontal h2 { border-top: 0; padding-top: 4px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="title">Twitch Ad Skipper</span>
+    <button id="layoutBtn" title="Switch between a tall and a wide window">⇆</button>
+    <button id="popOut" title="Open in its own window, so it stays open next to VLC">⧉</button>
+  </header>
+  <main>
+    <section id="secAds">
+      <h2>Ad blocking</h2>
+      <label class="row">Block ads <input type="checkbox" id="enabled"></label>
+      <label class="row sub">Built-in player (Streamlink-style) <input type="checkbox" id="replacePlayer"></label>
+      <p class="hint">Off: keeps Twitch's own player and cleans its ads instead.</p>
+      <div class="count"><b id="blocked">0</b>ad breaks blocked</div>
+      <button id="reset">Reset count</button>
+    </section>
+
+    <section id="secPlay">
+      <h2>VLC</h2>
+      <div id="now">
+        <div><span id="dot" class="dot"></span><span id="nowName">Nothing playing</span></div>
+        <div id="nowTitle">Click ▶ VLC on any stream on twitch.tv.</div>
+        <div id="nowMsg"></div>
+      </div>
+      <div class="controls" id="winBtns" hidden></div>
+      <div class="controls">
+        <button id="back" title="Previous stream (Ctrl+Alt+←)">◀ Back</button>
+        <button id="next" class="primary" title="Next stream in the row you clicked in (Ctrl+Alt+→)">Next ▶</button>
+        <button id="random" title="Random stream from that row (Ctrl+Alt+↓)">Random</button>
+        <button id="surf" title="Hop on its own every few seconds (Ctrl+Alt+↑)">Surf</button>
+        <button id="stop">Stop</button>
+      </div>
+    </section>
+
+    <section id="secRewind">
+      <h2>Rewind &amp; clips · <span id="behind">-</span></h2>
+      <div class="controls" id="seekBtns">
+        <button id="live" title="Back to live (Ctrl+Alt+End)">Live</button>
+      </div>
+      <div class="controls" id="clipBtns">
+        <button id="openClips" title="Open Videos\Twitch Clips">📁</button>
+      </div>
+      <div id="clipNote" class="hint"></div>
+      <details id="custom" style="margin-top:8px">
+        <summary>Customise rewind &amp; clips</summary>
+        <label class="row sub">Rewind buttons (seconds) <input type="text" id="seekList" placeholder="60, 30, 10"></label>
+        <label class="row sub">Forward button (seconds) <input type="number" id="fwdSecs" min="1" max="3600"></label>
+        <label class="row sub">Clip buttons (seconds) <input type="text" id="clipList" placeholder="30, 60, 120"></label>
+        <label class="row sub">Hotkey jump, Ctrl+Alt+, and . (seconds) <input type="number" id="seekSecs" min="1" max="3600"></label>
+        <label class="row sub">Hotkey clip, Ctrl+Alt+C (seconds) <input type="number" id="clipSecs" min="5"></label>
+        <label class="row sub">Rewind up to (minutes) <input type="number" id="rewindMins" min="1" max="240"></label>
+        <p class="hint" id="customHint">Up to 6 buttons each, separated by commas. Clips can be as long as you can rewind.</p>
+      </details>
+    </section>
+
+    <section id="secSettings">
+      <h2>Settings</h2>
+      <label class="row sub">▶ VLC buttons on twitch.tv <input type="checkbox" id="vlcButtons"></label>
+      <label class="row sub">Open this window (⧉) when a stream starts in VLC <input type="checkbox" id="autoPanel"></label>
+      <label class="row sub">Control bar on the VLC window <input type="checkbox" id="dockBar" checked></label>
+      <label class="row sub">With several VLC windows, only the active one plays sound <input type="checkbox" id="audioFocus" checked></label>
+      <label class="row sub">Twitch chat next to VLC
+        <select id="dockChat">
+          <option value="off">Off</option>
+          <option value="left">On the left</option>
+          <option value="right">On the right</option>
+        </select></label>
+      <label class="row sub">Window layout
+        <select id="layout">
+          <option value="vertical">Vertical (tall)</option>
+          <option value="horizontal">Horizontal (wide)</option>
+        </select></label>
+      <label class="row sub">Quality
+        <select id="quality">
+          <option value="best">Best</option>
+          <option value="1080p60,1080p">1080p</option>
+          <option value="720p60,720p">720p</option>
+          <option value="480p">480p</option>
+          <option value="360p">360p</option>
+          <option value="audio_only">Audio only</option>
+        </select></label>
+      <label class="row sub">Low latency <input type="checkbox" id="lowLat"></label>
+      <label class="row sub">Surf every (seconds) <input type="number" id="surfSecs" min="5" max="600"></label>
+      <p class="hint">Hotkeys anywhere, even with VLC full screen: Ctrl+Alt+→ next, ← back, ↓ random, ↑ surf,
+        , rewind, . forward, End live, C clip.</p>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
