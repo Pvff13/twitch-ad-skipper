@@ -65,6 +65,10 @@ button appears in its corner. Click it, and VLC opens and plays the stream withi
 the stream has a pre-roll ad, the picture stays black while Streamlink skips it.
 
 ## Updating
+The popup tells you when there's a new version, with a **Download ZIP** link. To check, it reads
+this repository's public `manifest.json` from GitHub at most every 6 hours, and sends nothing about
+you. **Later** hides the notice until the version after that. You can turn the check off in Settings.
+
 1. Download the new ZIP.
 2. Unzip it over your existing folder, replacing the files. Your settings in `native/` are kept.
 3. In `chrome://extensions`, click reload ↻ on the extension.

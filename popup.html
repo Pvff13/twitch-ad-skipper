@@ -41,11 +41,19 @@
     #winBtns button { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dot.playing { background: #eb0400; } .dot.starting { background: #ffb300; } .dot.error { background: #f44; }
     #behind { text-transform: none; letter-spacing: 0; font-weight: normal; }
+    #update { background: #1f1440; border-bottom: 1px solid #9147ff; padding: 8px 14px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #update[hidden] { display: none; }
+    #update .msg { flex: 1 1 100%; }
+    #update a { background: #9147ff; color: #fff; text-decoration: none; border-radius: 4px; padding: 4px 8px; }
+    #update a:hover { background: #772ce8; }
+    #update a.plain { background: #2f2f35; }
+    #update button { margin-left: auto; }
     summary { cursor: pointer; font-size: 12px; color: #adadb8; }
 
     /* horizontal: the four sections side by side, each scrolls on its own */
+    body.window.horizontal { display: flex; flex-direction: column; height: 100vh; }
     body.window.horizontal main { display: grid; grid-template-columns: minmax(170px, .75fr) minmax(220px, 1fr) minmax(250px, 1.1fr) minmax(260px, 1.15fr);
-      gap: 0; height: calc(100vh - 44px); box-sizing: border-box; padding: 4px 0 8px; }
+      gap: 0; flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 0 8px; }
     body.window.horizontal section { overflow-y: auto; padding: 0 14px; min-width: 0; }
     body.window.horizontal section + section { border-left: 1px solid #2f2f35; }
     body.window.horizontal h2 { border-top: 0; padding-top: 4px; margin-top: 8px; }
@@ -57,6 +65,12 @@
     <button id="layoutBtn" title="Switch between a tall and a wide window">⇆</button>
     <button id="popOut" title="Open in its own window, so it stays open next to VLC">⧉</button>
   </header>
+  <div id="update" hidden>
+    <span class="msg">A new version, <b id="updVer"></b>, is out. You have <span id="curVer"></span>.</span>
+    <a id="updZip" target="_blank" rel="noopener">Download ZIP</a>
+    <a id="updHow" class="plain" target="_blank" rel="noopener">How to update</a>
+    <button id="updLater" title="Don't show this again for this version">Later</button>
+  </div>
   <main>
     <section id="secAds">
       <h2>Ad blocking</h2>
@@ -133,6 +147,7 @@
         </select></label>
       <label class="row sub">Low latency <input type="checkbox" id="lowLat"></label>
       <label class="row sub">Surf every (seconds) <input type="number" id="surfSecs" min="5" max="600"></label>
+      <label class="row sub">Tell me when there's a new version <input type="checkbox" id="checkUpdates" checked></label>
       <p class="hint">Hotkeys anywhere, even with VLC full screen: Ctrl+Alt+→ next, ← back, ↓ random, ↑ surf,
         , rewind, . forward, End live, C clip.</p>
     </section>

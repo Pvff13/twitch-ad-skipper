@@ -227,3 +227,56 @@ $('rewindMins').addEventListener('change', () => saveSettings({ rewind_minutes: 
 if (!$('clipSecs').value) $('clipSecs').value = 60;
 if (!$('rewindMins').value) $('rewindMins').value = 30;
 if (!$('seekSecs').value) $('seekSecs').value = 10;
+
+// ---- new version notice: compares this copy's version with manifest.json on GitHub.
+// Only that public file is fetched (at most every 6 hours); nothing about you is sent.
+const REPO = 'https://github.com/Pvff13/twitch-ad-skipper';
+const LATEST_URL = 'https://raw.githubusercontent.com/Pvff13/twitch-ad-skipper/main/manifest.json';
+const CHECK_EVERY = 6 * 60 * 60 * 1000;
+const current = chrome.runtime.getManifest().version;
+
+function newer(a, b) {             // is version a newer than b? ("3.10.0" > "3.9.1")
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+
+function showUpdate(latest, dismissed) {
+  const show = !!latest && newer(latest, current) && latest !== dismissed;
+  $('update').hidden = !show;
+  if (!show) return;
+  $('updVer').textContent = latest;
+  $('curVer').textContent = current;
+  $('updZip').href = `${REPO}/archive/refs/heads/main.zip`;
+  $('updHow').href = `${REPO}#updating`;
+}
+
+async function checkUpdate() {
+  const s = await chrome.storage.local.get({ checkUpdates: true, updateCheck: null, updateDismissed: null });
+  $('checkUpdates').checked = s.checkUpdates;
+  if (!s.checkUpdates) return showUpdate(null);
+  let latest = s.updateCheck && s.updateCheck.latest;
+  showUpdate(latest, s.updateDismissed);
+  if (s.updateCheck && Date.now() - s.updateCheck.at < CHECK_EVERY) return;
+  try {
+    const r = await fetch(LATEST_URL, { cache: 'no-store', credentials: 'omit' });
+    if (!r.ok) return;
+    latest = String((await r.json()).version || '');
+    if (!/^\d+(\.\d+)*$/.test(latest)) return;
+    await chrome.storage.local.set({ updateCheck: { at: Date.now(), latest } });
+    showUpdate(latest, s.updateDismissed);
+  } catch { /* offline: try again next time */ }
+}
+
+$('updLater').addEventListener('click', async () => {
+  await chrome.storage.local.set({ updateDismissed: $('updVer').textContent });
+  $('update').hidden = true;
+});
+$('checkUpdates').addEventListener('change', async () => {
+  await chrome.storage.local.set({ checkUpdates: $('checkUpdates').checked, updateCheck: null });
+  checkUpdate();
+});
+checkUpdate();
