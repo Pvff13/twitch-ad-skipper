@@ -38,7 +38,7 @@ def firefox_manifest(m):
     m['background'] = {'scripts': [m['background']['service_worker']]}   # Firefox has no service worker here
     m['browser_specific_settings'] = {'gecko': {
         'id': FIREFOX_ID,
-        'strict_min_version': '128.0',                  # content scripts in the page's own world
+        'strict_min_version': '140.0',                  # data_collection_permissions (page-world scripts need 128)
         'data_collection_permissions': {'required': ['none']},
     }}
     return m

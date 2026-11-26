@@ -29,7 +29,7 @@ Everything is on the [latest release](https://github.com/Pvff13/twitch-ad-skippe
    to **Twitch Ad Skipper**.
 6. Reload any Twitch tabs you have open.
 
-### Firefox (version 128 or newer)
+### Firefox (version 140 or newer)
 Normal Firefox only keeps add-ons that Mozilla has signed, and this one isn't signed yet. Until it
 is, pick one of these:
 - **Firefox Developer Edition or Nightly (stays installed):**
