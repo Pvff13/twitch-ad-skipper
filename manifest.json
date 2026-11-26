@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Twitch Ad Skipper",
-  "version": "3.10.0",
+  "version": "3.10.1",
   "description": "Blocks Twitch stream ads, and adds ▶ VLC buttons that play streams ad-free in VLC through Streamlink.",
   "permissions": [
     "storage",

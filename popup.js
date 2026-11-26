@@ -266,6 +266,8 @@ function showUpdate(latest, dismissed, url) {
   if (!show) return;
   $('updVer').textContent = latest;
   $('curVer').textContent = current;
+  // Firefox updates the add-on by itself (update_url); the notice is for the impatient
+  $('updAuto').textContent = IS_FIREFOX ? ' Firefox installs it on its own within a day, or get it now:' : '';
   // the release's zip; its page if it has none
   $('updZip').href = url && url.startsWith(REPO + '/') ? url : `${REPO}/releases/latest`;
   $('updHow').href = `${REPO}#updating`;

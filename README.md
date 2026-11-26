@@ -100,9 +100,11 @@ the check off in Settings.
 If you unzipped to a different folder instead, load that folder, run `install-vlc-helper.bat` again,
 and remove the old copy.
 
-**Firefox:**
-1. Click **Download** in the notice (or the new `.xpi` on the Releases page), then **Add**. It
-   replaces the old version, and your settings are kept.
+**Firefox:** updates itself. Firefox checks for a new version about once a day and installs it
+in the background, and your settings are kept. (This works from version 3.10.1 on. If you have
+3.10.0, install the newest `.xpi` once by hand.) To update right away:
+1. Click **Download** in the notice (or the new `.xpi` on the Releases page), then **Add**. Or go to
+   `about:addons`, click the gear ⚙ → **Check for Updates**.
 2. If you use VLC, also unzip the new `.zip` over your helper folder, so the helper is up to date too.
 
 ## Uninstalling
@@ -254,5 +256,7 @@ Twitch's player loads its playlists inside a Web Worker. The extension adds code
 `py build.py` makes `dist/twitch-ad-skipper-X.zip` (Chrome + helper), `dist/twitch-ad-skipper-X-firefox.xpi`
 and `dist/firefox/` (the Firefox version unpacked, for `about:debugging`). Only files tracked by git go in.
 The `.xpi` has to be signed by Mozilla (addons.mozilla.org, "On your own") before it's attached to a release.
+After the release is published, `py build.py --add-update <signed .xpi>` adds it to `updates.json`;
+commit and push that, and Firefox installs the new version by itself.
 The Firefox version is the same code with a Firefox manifest (background script instead of a service
 worker, and the add-on ID `twitch-ad-skipper@pvff13.github.io`).
