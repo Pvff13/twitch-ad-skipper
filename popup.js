@@ -228,10 +228,10 @@ if (!$('clipSecs').value) $('clipSecs').value = 60;
 if (!$('rewindMins').value) $('rewindMins').value = 30;
 if (!$('seekSecs').value) $('seekSecs').value = 10;
 
-// ---- new version notice: compares this copy's version with manifest.json on GitHub.
-// Only that public file is fetched (at most every 6 hours); nothing about you is sent.
+// ---- new version notice: compares this copy's version with the latest release on GitHub.
+// Only that public release info is fetched (at most every 6 hours); nothing about you is sent.
 const REPO = 'https://github.com/Pvff13/twitch-ad-skipper';
-const LATEST_URL = 'https://raw.githubusercontent.com/Pvff13/twitch-ad-skipper/main/manifest.json';
+const LATEST_URL = 'https://api.github.com/repos/Pvff13/twitch-ad-skipper/releases/latest';
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 const current = chrome.runtime.getManifest().version;
 
@@ -244,13 +244,14 @@ function newer(a, b) {             // is version a newer than b? ("3.10.0" > "3.
   return false;
 }
 
-function showUpdate(latest, dismissed) {
+function showUpdate(latest, dismissed, url) {
   const show = !!latest && newer(latest, current) && latest !== dismissed;
   $('update').hidden = !show;
   if (!show) return;
   $('updVer').textContent = latest;
   $('curVer').textContent = current;
-  $('updZip').href = `${REPO}/archive/refs/heads/main.zip`;
+  // the release's zip; its page if it has none
+  $('updZip').href = url && url.startsWith(REPO + '/') ? url : `${REPO}/releases/latest`;
   $('updHow').href = `${REPO}#updating`;
 }
 
@@ -258,16 +259,20 @@ async function checkUpdate() {
   const s = await chrome.storage.local.get({ checkUpdates: true, updateCheck: null, updateDismissed: null });
   $('checkUpdates').checked = s.checkUpdates;
   if (!s.checkUpdates) return showUpdate(null);
-  let latest = s.updateCheck && s.updateCheck.latest;
-  showUpdate(latest, s.updateDismissed);
+  const c = s.updateCheck || {};
+  showUpdate(c.latest, s.updateDismissed, c.url);
   if (s.updateCheck && Date.now() - s.updateCheck.at < CHECK_EVERY) return;
   try {
-    const r = await fetch(LATEST_URL, { cache: 'no-store', credentials: 'omit' });
+    const r = await fetch(LATEST_URL, { cache: 'no-store', credentials: 'omit',
+      headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) return;
-    latest = String((await r.json()).version || '');
+    const rel = await r.json();
+    const latest = String(rel.tag_name || '').replace(/^v/i, '');
     if (!/^\d+(\.\d+)*$/.test(latest)) return;
-    await chrome.storage.local.set({ updateCheck: { at: Date.now(), latest } });
-    showUpdate(latest, s.updateDismissed);
+    const zip = (rel.assets || []).find((a) => /\.zip$/i.test(a.name || ''));
+    const url = (zip && zip.browser_download_url) || rel.html_url || '';
+    await chrome.storage.local.set({ updateCheck: { at: Date.now(), latest, url } });
+    showUpdate(latest, s.updateDismissed, url);
   } catch { /* offline: try again next time */ }
 }
 
