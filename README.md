@@ -30,18 +30,16 @@ Everything is on the [latest release](https://github.com/Pvff13/twitch-ad-skippe
 6. Reload any Twitch tabs you have open.
 
 ### Firefox (version 140 or newer)
-Normal Firefox only keeps add-ons that Mozilla has signed, and this one isn't signed yet. Until it
-is, pick one of these:
-- **Firefox Developer Edition or Nightly (stays installed):**
-  1. Go to `about:config`, search for `xpinstall.signatures.required` and set it to `false`.
-  2. Download **`twitch-ad-skipper-X-firefox.xpi`**.
-  3. Go to `about:addons`, click the gear ⚙ → **Install Add-on From File…** and pick the `.xpi`.
-- **Normal Firefox (until you close Firefox):**
-  1. Download the `.xpi`.
-  2. Go to `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick the `.xpi`.
-  3. Repeat this each time you start Firefox.
+The Firefox version is signed by Mozilla, so it installs like any other add-on.
+1. In Firefox, open the [latest release](https://github.com/Pvff13/twitch-ad-skipper/releases/latest)
+   and click **`twitch-ad-skipper-X-firefox.xpi`**.
+2. Firefox asks whether to add **Twitch Ad Skipper**. Click **Add**. It asks for:
+   - **Access your data for sites in the twitch.tv domain:** to block the ads and add the ▶ VLC buttons.
+   - **Exchange messages with programs other than Firefox:** to start VLC through the helper.
+3. Reload any Twitch tabs you have open.
 
-Then reload any Twitch tabs you have open.
+If the `.xpi` was saved as a file instead (for example, downloaded in another browser), go to
+`about:addons` in Firefox, click the gear ⚙ → **Install Add-on From File…** and pick it.
 
 Ad blocking now works. Click the purple icon to turn it on or off and see how many ad breaks were
 blocked. Stop here if you don't want the VLC features.
@@ -103,8 +101,8 @@ If you unzipped to a different folder instead, load that folder, run `install-vl
 and remove the old copy.
 
 **Firefox:**
-1. Install the new `.xpi` the same way as the first time. It replaces the old version, and your
-   settings are kept.
+1. Click **Download** in the notice (or the new `.xpi` on the Releases page), then **Add**. It
+   replaces the old version, and your settings are kept.
 2. If you use VLC, also unzip the new `.zip` over your helper folder, so the helper is up to date too.
 
 ## Uninstalling
@@ -121,7 +119,7 @@ and remove the old copy.
 | No **▶ VLC** buttons on twitch.tv | Reload the Twitch tab. Check **▶ VLC buttons on twitch.tv** is ticked in the popup's Settings. |
 | *"The VLC helper is not set up yet"* | Run `install-vlc-helper.bat` (VLC step c). Then, in Chrome, reload the extension. |
 | *"Chrome refused the VLC helper for this extension"* | The folder was moved or loaded again. Run `install-vlc-helper.bat` again, then reload the extension. |
-| Firefox: *"This add-on could not be installed because it appears to be corrupt"* or *"could not be verified"* | It isn't signed yet. Use one of the two Firefox ways above. |
+| Firefox won't install the `.xpi` | Update Firefox: it needs version 140 or newer. Download the `.xpi` from this repository's Releases page, which has the copy signed by Mozilla. |
 | *"VLC not found"* or *"Streamlink not found"* | Install them (VLC step b). If they're somewhere unusual, put their full path in `native/vlc_host.json`, e.g. `"vlc": "D:\\Apps\\VLC\\vlc.exe"`. |
 | `install-vlc-helper.bat` says `'py' is not recognized` | Install Python from python.org with the **py launcher** option ticked. |
 | A stream says it's offline | Streamlink couldn't find a live stream. It may have just ended. |
@@ -255,5 +253,6 @@ Twitch's player loads its playlists inside a Web Worker. The extension adds code
 ## Building a release
 `py build.py` makes `dist/twitch-ad-skipper-X.zip` (Chrome + helper), `dist/twitch-ad-skipper-X-firefox.xpi`
 and `dist/firefox/` (the Firefox version unpacked, for `about:debugging`). Only files tracked by git go in.
+The `.xpi` has to be signed by Mozilla (addons.mozilla.org, "On your own") before it's attached to a release.
 The Firefox version is the same code with a Firefox manifest (background script instead of a service
 worker, and the add-on ID `twitch-ad-skipper@pvff13.github.io`).
